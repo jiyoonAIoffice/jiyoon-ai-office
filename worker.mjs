@@ -71,6 +71,15 @@ const AGENTS = [
     args: (instruction) => ['-p', instruction],
     label: 'gemini -p',
   },
+  {
+    key: 'muse',
+    korean: '뮤즈',
+    memberId: 'muse',
+    name: '뮤즈(무료 Groq)',
+    bin: process.env.MUSE_BIN || 'muse',
+    args: (instruction) => [instruction],
+    label: 'groq llama-3.3',
+  },
 ].filter((a) => AGENT_FILTER === 'all' || AGENT_FILTER === 'both' || AGENT_FILTER.split(',').map((s) => s.trim()).includes(a.key));
 
 const state = {
@@ -168,9 +177,47 @@ async function runGeminiApi(instruction) {
   return { ok: false, code: 1, stdout: '', stderr: `Gemini API 오류: ${errors.join(' | ')}` };
 }
 
+async function runGroqApi(instruction) {
+  const rawKey = process.env.GROQ_API_KEY || '';
+  const apiKey = rawKey.trim().replace(/^["“”']+|["“”']+$/g, '');
+  const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: instruction }],
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      const text = (data?.choices?.[0]?.message?.content || '').trim();
+      return { ok: true, code: 0, stdout: text || '(응답이 비어 있습니다)', stderr: '' };
+    }
+    return { ok: false, code: 1, stdout: '', stderr: `Groq API 오류: ${data?.error?.message || `HTTP ${res.status}`}` };
+  } catch (err) {
+    return { ok: false, code: 1, stdout: '', stderr: `Groq API 오류: ${err.message}` };
+  }
+}
+
 function runCli(agent, instruction) {
   if (agent.key === 'gemini' && (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) {
     return runGeminiApi(instruction);
+  }
+  if (agent.key === 'muse' && process.env.GROQ_API_KEY) {
+    return runGroqApi(instruction);
+  }
+  if (agent.key === 'muse') {
+    return Promise.resolve({
+      ok: false,
+      code: 1,
+      stdout: '',
+      stderr: 'GROQ_API_KEY가 설정되지 않았습니다. PowerShell에 $env:GROQ_API_KEY="gsk_..." 를 넣고 다시 실행해 주세요.',
+    });
   }
   const args = agent.args(instruction);
   const isWin = process.platform === 'win32';
