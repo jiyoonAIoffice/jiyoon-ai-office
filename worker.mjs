@@ -27,11 +27,13 @@
  */
 
 import { spawn } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
 const OFFICE_URL = (process.env.OFFICE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const OFFICE_TOKEN = process.env.OFFICE_TOKEN || '';
+const WORKER_ID = process.env.WORKER_ID || `${os.hostname()}-${process.pid}`;
 const WORK_DIR = path.resolve(process.env.WORK_DIR || process.cwd());
 const POLL_MS = Math.max(2000, Number(process.env.POLL_MS || 25000));
 const WORK_TIMEOUT_MS = Math.max(10000, Number(process.env.WORK_TIMEOUT_MS || 600000));
@@ -204,10 +206,24 @@ function mentions(text, korean) {
 
 function cleanInstruction(message) {
   return String(message.text || '')
-    .replace(/@(코덱스|클로드|영영|피클|all|지윤)/g, ' ')
+    .replace(/@(코덱스|클로드|제미나이|뮤즈|영영|피클|all|지윤)/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+async function claimMessage(agent, id) {
+  const res = await fetch(`${OFFICE_URL}/api/messages/${id}/claim`, {
+    method: 'POST',
+    headers: {
+      'X-Office-Token': OFFICE_TOKEN,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ agent: agent.key, workerId: WORKER_ID }),
+  });
+  if (res.status === 409) return false;
+  if (!res.ok) throw new Error(`claim HTTP ${res.status}`);
+  return true;
 }
 
 async function handle(agent, message) {
@@ -217,6 +233,17 @@ async function handle(agent, message) {
 
   if (!instruction) {
     await ackMessage(agent, message.id).catch(() => {});
+    return;
+  }
+
+  try {
+    const claimed = await claimMessage(agent, message.id);
+    if (!claimed) {
+      log(`⏭ ${agent.korean} #${message.id} 다른 PC에서 이미 선점함 — 건너뜀`);
+      return;
+    }
+  } catch (err) {
+    log(`⚠️ claim 실패(${err.message}), 건너뜀`);
     return;
   }
 

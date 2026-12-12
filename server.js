@@ -609,13 +609,38 @@ app.post('/api/messages', requireAuth, (req, res) => {
   return res.status(201).json({ ok: true, message });
 });
 
+app.post('/api/messages/:id/claim', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  const message = db.messages.find((m) => m.id === id);
+  if (!message) return res.status(404).json({ ok: false, error: 'not_found' });
+  const agent = String((req.body && req.body.agent) || '').trim();
+  if (!['codex', 'claude', 'gemini', 'muse'].includes(agent)) {
+    return res.status(400).json({ ok: false, error: 'bad_agent', message: '지원하지 않는 워커입니다.' });
+  }
+  const workerId = String((req.body && req.body.workerId) || 'worker').slice(0, 80);
+  message.workerClaims = message.workerClaims || {};
+  message.workerAcks = message.workerAcks || {};
+  if (message.workerAcks[agent] || message.workerClaims[agent]) {
+    return res.status(409).json({
+      ok: false,
+      error: 'already_claimed',
+      claimedBy: message.workerClaims[agent] || null,
+      ackedAt: message.workerAcks[agent] || null,
+    });
+  }
+  message.workerClaims[agent] = { workerId, claimedAt: nowIso() };
+  db.meta.lastWorkerPollAt = nowIso();
+  saveDb();
+  return res.json({ ok: true, claimed: true, workerId });
+});
+
 app.post('/api/messages/:id/ack', requireAuth, (req, res) => {
   const id = Number(req.params.id);
   const message = db.messages.find((m) => m.id === id);
   if (!message) return res.status(404).json({ ok: false, error: 'not_found' });
   const agent = String((req.body && req.body.agent) || '').trim();
-  if (!['codex', 'claude'].includes(agent)) {
-    return res.status(400).json({ ok: false, error: 'bad_agent', message: 'agent는 codex 또는 claude 입니다.' });
+  if (!['codex', 'claude', 'gemini', 'muse'].includes(agent)) {
+    return res.status(400).json({ ok: false, error: 'bad_agent', message: '지원하지 않는 워커입니다.' });
   }
   message.workerAcks = message.workerAcks || {};
   message.workerAcks[agent] = nowIso();
