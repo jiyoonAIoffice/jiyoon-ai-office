@@ -140,7 +140,7 @@ function quotePowerShell(arg) {
 async function runGeminiApi(instruction) {
   const rawKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
   const apiKey = rawKey.trim().replace(/^["“”']+|["“”']+$/g, '');
-  const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   const payload = JSON.stringify({
     contents: [{ role: 'user', parts: [{ text: instruction }] }],
   });
