@@ -140,39 +140,32 @@ function quotePowerShell(arg) {
 async function runGeminiApi(instruction) {
   const rawKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
   const apiKey = rawKey.trim().replace(/^["“”']+|["“”']+$/g, '');
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ['gemini-2.5-flash', 'gemini-2.0-flash'];
   const payload = JSON.stringify({
     contents: [{ role: 'user', parts: [{ text: instruction }] }],
   });
 
-  const endpoints = [
-    {
-      url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    },
-    {
-      url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      headers: { 'Content-Type': 'application/json' },
-    },
-  ];
-
-  let lastErr = '';
-  for (const ep of endpoints) {
+  const errors = [];
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     try {
-      const res = await fetch(ep.url, { method: 'POST', headers: ep.headers, body: payload });
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: payload,
+      });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const parts = data?.candidates?.[0]?.content?.parts || [];
         const text = parts.map((p) => p.text || '').join('').trim();
         return { ok: true, code: 0, stdout: text || '(응답이 비어 있습니다)', stderr: '' };
       }
-      lastErr = data?.error?.message || `HTTP ${res.status}`;
-      if (res.status !== 403 && res.status !== 401 && res.status !== 404) break;
+      errors.push(`${model}: ${data?.error?.message || `HTTP ${res.status}`}`);
     } catch (err) {
-      lastErr = err.message;
+      errors.push(`${model}: ${err.message}`);
     }
   }
-  return { ok: false, code: 1, stdout: '', stderr: `Gemini API 오류: ${lastErr}` };
+  return { ok: false, code: 1, stdout: '', stderr: `Gemini API 오류: ${errors.join(' | ')}` };
 }
 
 function runCli(agent, instruction) {
