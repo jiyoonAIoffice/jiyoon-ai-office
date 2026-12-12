@@ -137,7 +137,48 @@ function quotePowerShell(arg) {
   return `'${String(arg).replace(/'/g, "''")}'`;
 }
 
+async function runGeminiApi(instruction) {
+  const rawKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+  const apiKey = rawKey.trim().replace(/^["“”']+|["“”']+$/g, '');
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const payload = JSON.stringify({
+    contents: [{ role: 'user', parts: [{ text: instruction }] }],
+  });
+
+  const endpoints = [
+    {
+      url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    },
+    {
+      url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      headers: { 'Content-Type': 'application/json' },
+    },
+  ];
+
+  let lastErr = '';
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(ep.url, { method: 'POST', headers: ep.headers, body: payload });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const text = parts.map((p) => p.text || '').join('').trim();
+        return { ok: true, code: 0, stdout: text || '(응답이 비어 있습니다)', stderr: '' };
+      }
+      lastErr = data?.error?.message || `HTTP ${res.status}`;
+      if (res.status !== 403 && res.status !== 401 && res.status !== 404) break;
+    } catch (err) {
+      lastErr = err.message;
+    }
+  }
+  return { ok: false, code: 1, stdout: '', stderr: `Gemini API 오류: ${lastErr}` };
+}
+
 function runCli(agent, instruction) {
+  if (agent.key === 'gemini' && (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)) {
+    return runGeminiApi(instruction);
+  }
   const args = agent.args(instruction);
   const isWin = process.platform === 'win32';
 
