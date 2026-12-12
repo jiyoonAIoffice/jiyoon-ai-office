@@ -177,10 +177,37 @@ async function runGeminiApi(instruction) {
   return { ok: false, code: 1, stdout: '', stderr: `Gemini API 오류: ${errors.join(' | ')}` };
 }
 
+async function pickGroqModel(apiKey) {
+  if (process.env.GROQ_MODEL) return process.env.GROQ_MODEL;
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    const ids = (data?.data || []).map((m) => m.id).filter(Boolean);
+    const preferred = [
+      'openai/gpt-oss-120b',
+      'llama-3.3-70b-versatile',
+      'meta-llama/llama-4-maverick-17b-128e-instruct',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+      'qwen/qwen3-32b',
+      'llama-3.1-8b-instant',
+    ];
+    for (const p of preferred) {
+      if (ids.includes(p)) return p;
+    }
+    const chat = ids.find((id) => !/whisper|guard|tts|playai|orpheus/i.test(id));
+    if (chat) return chat;
+  } catch (_) {
+    /* ignore */
+  }
+  return 'openai/gpt-oss-120b';
+}
+
 async function runGroqApi(instruction) {
   const rawKey = process.env.GROQ_API_KEY || '';
   const apiKey = rawKey.trim().replace(/^["“”']+|["“”']+$/g, '');
-  const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+  const model = await pickGroqModel(apiKey);
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -198,7 +225,7 @@ async function runGroqApi(instruction) {
       const text = (data?.choices?.[0]?.message?.content || '').trim();
       return { ok: true, code: 0, stdout: text || '(응답이 비어 있습니다)', stderr: '' };
     }
-    return { ok: false, code: 1, stdout: '', stderr: `Groq API 오류: ${data?.error?.message || `HTTP ${res.status}`}` };
+    return { ok: false, code: 1, stdout: '', stderr: `Groq API 오류 (${model}): ${data?.error?.message || `HTTP ${res.status}`}` };
   } catch (err) {
     return { ok: false, code: 1, stdout: '', stderr: `Groq API 오류: ${err.message}` };
   }
