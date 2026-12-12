@@ -1,0 +1,21 @@
+# Render Blueprint — 지윤 AI 오피스
+# 저장소를 Render에 연결하면 이 파일로 Web Service가 자동 구성됩니다.
+services:
+  - type: web
+    name: jiyoon-ai-office
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OFFICE_PIN
+        sync: false          # 배포 화면에서 직접 4자리를 입력하세요
+      - key: OFFICE_TOKEN
+        generateValue: true  # 자동 생성된 값을 복사해 집 PC 워커에 넣으세요
+      - key: TRUST_PROXY
+        value: "1"

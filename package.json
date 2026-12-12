@@ -1,0 +1,18 @@
+{
+  "name": "jiyoon-ai-office",
+  "version": "1.0.0",
+  "private": true,
+  "description": "지윤 AI 오피스 — 4자리 PIN 로그인, 회의실 메시지, 작업 보드, 오피스 디오라마 PWA",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "worker": "node worker.mjs",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

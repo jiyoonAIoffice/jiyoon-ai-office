@@ -1,0 +1,47 @@
+{
+  "name": "지윤 AI 오피스",
+  "short_name": "AI 오피스",
+  "description": "김지윤 대표님과 AI 비서·로컬 워커가 함께 쓰는 사설 오피스. 회의실, 작업 보드, 캘린더, 메모.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#14100e",
+  "theme_color": "#16110e",
+  "lang": "ko",
+  "dir": "ltr",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    { "name": "회의실", "url": "/#/rooms/main" },
+    { "name": "작업 보드", "url": "/#/tasks" },
+    { "name": "캘린더", "url": "/#/calendar" }
+  ]
+}

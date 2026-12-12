@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>지윤 AI 오피스</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="김지윤 대표님과 AI 비서·로컬 워커가 함께 쓰는 사설 오피스. 회의실, 작업 보드, 캘린더, 메모." />
+  <meta name="theme-color" content="#16110e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI 오피스" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ─────────── 잠금 화면 (PIN) ─────────── -->
+  <section id="lock-screen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-brand">
+        <span class="lock-mark">AI</span>
+        <div>
+          <h1>지윤 AI 오피스</h1>
+          <p>4자리 PIN을 입력해 주세요</p>
+        </div>
+      </div>
+      <div class="pin-dots" id="pin-dots" aria-live="polite">
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <p class="pin-error" id="pin-error" role="alert"></p>
+      <div class="pin-pad" id="pin-pad">
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" class="pad-sub" data-key="clear">지움</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" class="pad-sub" data-key="back">←</button>
+      </div>
+      <p class="lock-hint">기본 PIN은 <b>0000</b> 입니다. 로그인 후 <b>PIN 변경</b>으로 바꿔 주세요.</p>
+    </div>
+    <div class="lock-bg" aria-hidden="true"></div>
+  </section>
+
+  <!-- ─────────── 앱 본체 ─────────── -->
+  <div id="app" class="app" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark">AI</span>
+        <div class="brand-text">
+          <strong>지윤 AI 오피스</strong>
+          <small>김지윤 대표님의 사설 오피스</small>
+        </div>
+        <button class="sidebar-close" id="sidebar-close" aria-label="메뉴 닫기">✕</button>
+      </div>
+
+      <nav class="nav" id="nav">
+        <a href="#/office" data-route="office"><span class="nav-ico">🏢</span><span>오피스</span></a>
+        <a href="#/rooms/main" data-route="rooms"><span class="nav-ico">💬</span><span>회의실</span><span class="nav-badge" id="badge-rooms" hidden>0</span></a>
+        <a href="#/tasks" data-route="tasks"><span class="nav-ico">✅</span><span>작업</span></a>
+        <a href="#/dashboard" data-route="dashboard"><span class="nav-ico">📊</span><span>대시보드</span></a>
+        <a href="#/calendar" data-route="calendar"><span class="nav-ico">📅</span><span>캘린더</span></a>
+        <a href="#/memos" data-route="memos"><span class="nav-ico">📝</span><span>메모</span></a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="poll-status" id="poll-status" title="1초 체크(가벼운 ping)로 AI 폴링 상태를 확인합니다">
+          <span class="dot" id="poll-dot"></span>
+          <div class="poll-text">
+            <strong id="poll-label">AI 폴링 대기</strong>
+            <small id="poll-sub">마지막 확인 —</small>
+          </div>
+        </div>
+        <div class="foot-actions">
+          <button type="button" class="ghost-btn" id="btn-change-pin">PIN 변경</button>
+          <button type="button" class="ghost-btn danger" id="btn-lock">잠그기</button>
+        </div>
+        <p class="foot-note" id="foot-note"></p>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menu-btn" aria-label="메뉴 열기">☰</button>
+        <h2 id="page-title">오피스</h2>
+        <div class="topbar-right">
+          <span class="conn" id="conn-state"><i></i>연결됨</span>
+        </div>
+      </header>
+
+      <div class="views" id="views">
+        <!-- 오피스 -->
+        <section class="view" id="view-office" hidden>
+          <div class="office-wrap">
+            <div class="office-stage" id="office-stage">
+              <img class="diorama" src="/assets/office-diorama.png" alt="AI 오피스 3D 디오라마" draggable="false" />
+              <div class="zone-layer" id="zone-layer"></div>
+              <div class="avatar-layer" id="avatar-layer"></div>
+            </div>
+            <div class="zoom-controls">
+              <button type="button" id="zoom-out" aria-label="축소">−</button>
+              <button type="button" id="zoom-reset" class="zoom-reset">전체</button>
+              <button type="button" id="zoom-in" aria-label="확대">+</button>
+            </div>
+          </div>
+          <div class="office-legend" id="office-legend"></div>
+        </section>
+
+        <!-- 회의실 -->
+        <section class="view" id="view-rooms" hidden>
+          <div class="room-tabs" id="room-tabs">
+            <button type="button" data-room="main" class="active">대회의실</button>
+            <button type="button" data-room="youngyoung">영영 비서실</button>
+            <button type="button" data-room="dev">개발·작업실</button>
+          </div>
+          <div class="chat-panel">
+            <div class="chat-scroll" id="chat-scroll">
+              <div class="chat-list" id="chat-list"></div>
+            </div>
+            <div class="composer">
+              <div class="attach-strip" id="attach-strip" hidden></div>
+              <div class="mention-chips" id="mention-chips">
+                <button type="button" data-mention="@all">@all</button>
+                <button type="button" data-mention="@영영">@영영</button>
+                <button type="button" data-mention="@코덱스">@코덱스</button>
+                <button type="button" data-mention="@클로드">@클로드</button>
+              </div>
+              <div class="composer-row">
+                <textarea id="chat-input" rows="1" placeholder="메시지를 입력하세요. 이미지는 Ctrl+V로 붙여넣기 (Enter 전송 / Shift+Enter 줄바꿈)"></textarea>
+                <button type="button" class="send-btn" id="chat-send">전송</button>
+              </div>
+              <div class="composer-foot">
+                <span>Ctrl+V 이미지 첨부 · @멘션으로 워커 호출</span>
+                <label class="as-me">작성자
+                  <select id="chat-author"></select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 작업 -->
+        <section class="view" id="view-tasks" hidden>
+          <div class="view-head">
+            <p class="view-sub">할 일을 끌어 옮기거나 ← → 버튼으로 상태를 바꿉니다.</p>
+            <button type="button" class="primary-btn" id="btn-add-task">+ 새 작업</button>
+          </div>
+          <div class="board" id="board">
+            <div class="board-col" data-status="todo">
+              <header><span>할 일</span><em id="count-todo">0</em></header>
+              <div class="board-list" id="list-todo"></div>
+            </div>
+            <div class="board-col" data-status="doing">
+              <header><span>진행 중</span><em id="count-doing">0</em></header>
+              <div class="board-list" id="list-doing"></div>
+            </div>
+            <div class="board-col" data-status="done">
+              <header><span>완료</span><em id="count-done">0</em></header>
+              <div class="board-list" id="list-done"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 대시보드 -->
+        <section class="view" id="view-dashboard" hidden>
+          <div class="dash-grid" id="dash-grid"></div>
+        </section>
+
+        <!-- 캘린더 -->
+        <section class="view" id="view-calendar" hidden>
+          <div class="cal-head">
+            <div class="cal-title">
+              <button type="button" class="round-btn" id="cal-prev" aria-label="이전 달">‹</button>
+              <h3 id="cal-month">2026년 12월</h3>
+              <button type="button" class="round-btn" id="cal-next" aria-label="다음 달">›</button>
+              <button type="button" class="ghost-btn" id="cal-today">오늘</button>
+            </div>
+            <button type="button" class="primary-btn" id="btn-add-event">+ 일정</button>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div class="cal-upcoming" id="cal-upcoming"></div>
+        </section>
+
+        <!-- 메모 -->
+        <section class="view" id="view-memos" hidden>
+          <div class="memo-compose">
+            <textarea id="memo-input" placeholder="짧은 메모를 남겨 보세요. (Ctrl+Enter 저장)"></textarea>
+            <div class="memo-compose-foot">
+              <div class="color-pick" id="memo-color">
+                <button type="button" data-color="amber" class="active" style="--c:#e6b071"></button>
+                <button type="button" data-color="sage" style="--c:#a9c99a"></button>
+                <button type="button" data-color="slate" style="--c:#9fb0c8"></button>
+                <button type="button" data-color="rose" style="--c:#d99a9a"></button>
+              </div>
+              <button type="button" class="primary-btn" id="memo-save">메모 추가</button>
+            </div>
+          </div>
+          <div class="memo-grid" id="memo-grid"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 모달 -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" id="modal-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
