@@ -343,6 +343,7 @@ function parseMentions(text) {
 }
 
 function workerAgentsFor(message) {
+  if (message.kind === 'report' || message.author === '로컬 워커') return [];
   const agents = [];
   Object.entries(WORKER_AGENTS).forEach(([korean, agent]) => {
     if ((message.mentions || []).includes(korean)) agents.push(agent);

@@ -312,6 +312,7 @@ async function poll() {
       let cursor = state.cursors[agent.key];
       const mine = messages
         .filter((m) => m.id > cursor)
+        .filter((m) => m.kind !== 'report' && m.author !== '로컬 워커')
         .filter((m) => mentions(m.text, agent.korean))
         .filter((m) => !(m.workerAcks && m.workerAcks[agent.key]))
         .filter((m) => !(m.authorId === agent.memberId))
