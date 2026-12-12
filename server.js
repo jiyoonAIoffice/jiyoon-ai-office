@@ -33,9 +33,9 @@ const ZONES = ['ceo', 'meeting', 'work', 'lounge'];
 const STATUSES = ['업무중', '회의중', '휴식중', '대기중'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 
-const MENTION_NAMES = ['지윤', '영영', '피클', '코덱스', '클로드', 'all'];
+const MENTION_NAMES = ['지윤', '영영', '피클', '제미나이', '뮤즈', '코덱스', '클로드', 'all'];
 const PICKLE_MENTIONS = ['영영', '피클', 'all'];
-const WORKER_AGENTS = { '코덱스': 'codex', '클로드': 'claude' };
+const WORKER_AGENTS = { '코덱스': 'codex', '클로드': 'claude', '제미나이': 'gemini', '뮤즈': 'muse' };
 
 // ─────────────────────────── 유틸 ───────────────────────────
 
@@ -91,6 +91,28 @@ function seedMembers() {
       taskNote: '집 PC 대기 중',
       color: '#d3a9ff',
       emoji: '🧠',
+      updatedAt: t,
+    },
+    {
+      id: 'gemini',
+      name: '제미나이(무료 워커)',
+      role: '로컬 워커 · Gemini CLI',
+      zone: 'lounge',
+      status: '휴식중',
+      taskNote: '집 PC 대기 중',
+      color: '#7dd3fc',
+      emoji: '✨',
+      updatedAt: t,
+    },
+    {
+      id: 'muse',
+      name: '뮤즈(크리에이티브)',
+      role: '크리에이티브 · AI 멤버',
+      zone: 'lounge',
+      status: '대기중',
+      taskNote: '대기 중',
+      color: '#f472b6',
+      emoji: '🎵',
       updatedAt: t,
     },
   ];
@@ -159,6 +181,9 @@ function normalizeDb(input) {
     counters: { ...base.counters, ...(src.counters || {}) },
   };
   out.members = Array.isArray(src.members) && src.members.length ? src.members : base.members;
+  for (const m of base.members) {
+    if (!out.members.some((x) => x.id === m.id)) out.members.push(m);
+  }
   out.messages = Array.isArray(src.messages) ? src.messages : [];
   out.tasks = Array.isArray(src.tasks) ? src.tasks : [];
   out.memos = Array.isArray(src.memos) ? src.memos : [];

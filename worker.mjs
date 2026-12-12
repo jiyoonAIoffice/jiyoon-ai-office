@@ -37,7 +37,7 @@ const POLL_MS = Math.max(2000, Number(process.env.POLL_MS || 25000));
 const WORK_TIMEOUT_MS = Math.max(10000, Number(process.env.WORK_TIMEOUT_MS || 600000));
 const REPLAY = process.env.REPLAY === '1';
 const ONCE = process.argv.includes('--once');
-const AGENT_FILTER = (process.env.AGENT || 'both').toLowerCase();
+const AGENT_FILTER = (process.env.AGENT || 'all').toLowerCase();
 
 const ROOM_LABEL = { main: '대회의실', youngyoung: '영영 비서실', dev: '개발·작업실' };
 
@@ -60,7 +60,16 @@ const AGENTS = [
     args: (instruction) => ['-p', instruction],
     label: 'claude -p',
   },
-].filter((a) => AGENT_FILTER === 'both' || AGENT_FILTER === a.key);
+  {
+    key: 'gemini',
+    korean: '제미나이',
+    memberId: 'gemini',
+    name: '제미나이(무료 워커)',
+    bin: process.env.GEMINI_BIN || 'gemini',
+    args: (instruction) => ['-p', instruction],
+    label: 'gemini -p',
+  },
+].filter((a) => AGENT_FILTER === 'all' || AGENT_FILTER === 'both' || AGENT_FILTER.split(',').map((s) => s.trim()).includes(a.key));
 
 const state = {
   busy: Object.fromEntries(AGENTS.map((a) => [a.key, false])),
