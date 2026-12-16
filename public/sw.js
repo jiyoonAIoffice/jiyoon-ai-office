@@ -2,7 +2,7 @@
    정적 셸만 캐시하고, /api·/uploads 는 항상 네트워크로 보냅니다. */
 'use strict';
 
-const VERSION = 'ai-office-v1';
+const VERSION = 'ai-office-v2';
 const SHELL = [
   '/',
   '/index.html',

@@ -33,9 +33,10 @@ const ZONES = ['ceo', 'meeting', 'work', 'lounge'];
 const STATUSES = ['업무중', '회의중', '휴식중', '대기중'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 
-const MENTION_NAMES = ['지윤', '영영', '피클', '제미나이', '뮤즈', '코덱스', '클로드', 'all'];
+// '그록'이 표시 이름이고, 기존 DB·메시지 호환을 위해 '뮤즈'도 같은 멤버로 인식한다.
+const MENTION_NAMES = ['지윤', '영영', '피클', '제미나이', '그록', '뮤즈', '코덱스', '클로드', 'all'];
 const PICKLE_MENTIONS = ['영영', '피클', 'all'];
-const WORKER_AGENTS = { '코덱스': 'codex', '클로드': 'claude', '제미나이': 'gemini', '뮤즈': 'muse' };
+const WORKER_AGENTS = { '코덱스': 'codex', '클로드': 'claude', '제미나이': 'gemini', '그록': 'muse', '뮤즈': 'muse' };
 
 // ─────────────────────────── 유틸 ───────────────────────────
 
@@ -106,7 +107,7 @@ function seedMembers() {
     },
     {
       id: 'muse',
-      name: '뮤즈(크리에이티브)',
+      name: '그록(크리에이티브)',
       role: '크리에이티브 · AI 멤버',
       zone: 'lounge',
       status: '대기중',
@@ -184,6 +185,12 @@ function normalizeDb(input) {
   for (const m of base.members) {
     if (!out.members.some((x) => x.id === m.id)) out.members.push(m);
   }
+  // 기존 DB의 '뮤즈' 멤버 이름을 '그록'으로 옮긴다 (id 'muse'는 그대로 유지).
+  out.members = out.members.map((m) =>
+    m && m.id === 'muse' && typeof m.name === 'string' && m.name.includes('뮤즈')
+      ? { ...m, name: m.name.replace(/뮤즈/g, '그록') }
+      : m
+  );
   out.messages = Array.isArray(src.messages) ? src.messages : [];
   out.tasks = Array.isArray(src.tasks) ? src.tasks : [];
   out.memos = Array.isArray(src.memos) ? src.memos : [];
@@ -346,7 +353,7 @@ function workerAgentsFor(message) {
   if (message.kind === 'report' || message.author === '로컬 워커') return [];
   const agents = [];
   Object.entries(WORKER_AGENTS).forEach(([korean, agent]) => {
-    if ((message.mentions || []).includes(korean)) agents.push(agent);
+    if ((message.mentions || []).includes(korean) && !agents.includes(agent)) agents.push(agent);
   });
   return agents;
 }

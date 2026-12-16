@@ -73,9 +73,10 @@ const AGENTS = [
   },
   {
     key: 'muse',
-    korean: '뮤즈',
+    korean: '그록',
+    aliases: ['뮤즈'], // 기존 메시지의 @뮤즈 멘션도 계속 인식
     memberId: 'muse',
-    name: '뮤즈(무료 Groq)',
+    name: '그록(무료 Groq)',
     bin: process.env.MUSE_BIN || 'muse',
     args: (instruction) => [instruction],
     label: 'groq llama-3.3',
@@ -314,7 +315,7 @@ function mentions(text, korean) {
 
 function cleanInstruction(message) {
   return String(message.text || '')
-    .replace(/@(코덱스|클로드|제미나이|뮤즈|영영|피클|all|지윤)/g, ' ')
+    .replace(/@(코덱스|클로드|제미나이|그록|뮤즈|영영|피클|all|지윤)/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -421,7 +422,7 @@ async function poll() {
       const mine = messages
         .filter((m) => m.id > cursor)
         .filter((m) => m.kind !== 'report' && m.author !== '로컬 워커')
-        .filter((m) => mentions(m.text, agent.korean))
+        .filter((m) => [agent.korean, ...(agent.aliases || [])].some((k) => mentions(m.text, k)))
         .filter((m) => !(m.workerAcks && m.workerAcks[agent.key]))
         .filter((m) => !(m.authorId === agent.memberId))
         .sort((a, b) => a.id - b.id);

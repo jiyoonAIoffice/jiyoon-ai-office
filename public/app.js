@@ -630,7 +630,7 @@
   function renderText(text) {
     let html = esc(text);
     html = html.replace(/(https?:\/\/[^\s<]+)/g, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
-    html = html.replace(/@(영영|피클|제미나이|뮤즈|코덱스|클로드|지윤|all)(?![가-힣A-Za-z0-9_])/g, (m) => `<span class="mention">${m}</span>`);
+    html = html.replace(/@(영영|피클|제미나이|그록|뮤즈|코덱스|클로드|지윤|all)(?![가-힣A-Za-z0-9_])/g, (m) => `<span class="mention">${m}</span>`);
     return html;
   }
 
@@ -665,7 +665,7 @@
   function renderMessages() {
     const list = $('#chat-list');
     if (!state.messages.length) {
-      list.innerHTML = `<p class="chat-empty">아직 대화가 없습니다.<br/>@영영 · @제미나이 · @뮤즈 · @코덱스 · @클로드 로 첫 지시를 남겨 보세요.</p>`;
+      list.innerHTML = `<p class="chat-empty">아직 대화가 없습니다.<br/>@영영 · @제미나이 · @그록 · @코덱스 · @클로드 로 첫 지시를 남겨 보세요.</p>`;
       return;
     }
     list.innerHTML = state.messages.map(renderMessage).join('');
